@@ -14,6 +14,7 @@ export const CATEGORIAS_EGRESO: Categoria[] = [
   { id: 'salud', nombre: 'Salud', icono: 'medkit-outline' },
   { id: 'entretenimiento', nombre: 'Entretenimiento', icono: 'film-outline' },
   { id: 'educacion', nombre: 'Educación', icono: 'school-outline' },
+  { id: 'ahorro', nombre: 'Ahorro', icono: 'wallet-outline' },
   { id: 'otro', nombre: 'Otro', icono: 'ellipsis-horizontal-outline' },
 ]
 

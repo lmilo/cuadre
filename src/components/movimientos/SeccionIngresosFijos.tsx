@@ -8,14 +8,17 @@ import {
   CampoTexto,
   FilaAccionesFormulario,
   FilaMonto,
-  Rotulo,
+  SeccionColapsable,
   Tarjeta,
+  TextoMensaje,
 } from '../../components/ui'
 import { space } from '../../constants/tokens'
 import { netoSalario, yaLlegoEsteMes } from '../../lib/calculos'
 import { formatoCOP } from '../../lib/formato'
+import { confirmarBorrar } from '../../lib/confirmarBorrar'
 import { IngresoFijo, useEstado } from '../../lib/store'
 import { useTema } from '../../lib/tema'
+import { useMensaje } from '../../lib/useMensaje'
 
 function SelectorDia({ valor, onCambio }: { valor?: number; onCambio: (v: number | undefined) => void }) {
   const { c, t } = useTema()
@@ -60,10 +63,11 @@ export function SeccionIngresosFijos() {
   const [monto, setMonto] = useState(0)
   const [esSalario, setEsSalario] = useState(false)
   const [diaPago, setDiaPago] = useState<number | undefined>(undefined)
+  const { mensaje, error, exito, limpiar: limpiarMensaje } = useMensaje()
 
   const diaDeHoy = new Date().getDate()
 
-  function limpiar() {
+  function limpiarCampos() {
     setEdicion(null)
     setNombre('')
     setMonto(0)
@@ -71,7 +75,13 @@ export function SeccionIngresosFijos() {
     setDiaPago(undefined)
   }
 
+  function cancelar() {
+    limpiarCampos()
+    limpiarMensaje()
+  }
+
   function abrirEdicion(i: IngresoFijo) {
+    limpiarMensaje()
     setEdicion({ id: i.id })
     setNombre(i.nombre)
     setMonto(i.monto)
@@ -80,17 +90,20 @@ export function SeccionIngresosFijos() {
   }
 
   function guardar() {
-    if (monto <= 0) return
+    if (monto <= 0) {
+      error('Falta el monto.')
+      return
+    }
     const datos = { nombre: nombre.trim() || 'Ingreso fijo', monto, esSalario, diaPago }
     if (edicion && edicion !== 'nuevo') editarIngresoFijo(edicion.id, datos)
     else agregarIngresoFijo(datos)
-    limpiar()
+    limpiarCampos()
+    exito('Ingreso fijo guardado.')
   }
 
   return (
-    <>
-      <Rotulo>Ingresos fijos</Rotulo>
-      <Tarjeta style={{ marginTop: space[2] }}>
+    <SeccionColapsable titulo="Ingresos fijos" marginTop={0}>
+      <Tarjeta>
         {ingresosFijos.length === 0 && <Text style={[t.apoyo, { color: c.texto3 }]}>Nada anotado todavía.</Text>}
         {ingresosFijos.map((i) => {
           const neto = i.esSalario ? netoSalario(i.monto) : null
@@ -110,7 +123,7 @@ export function SeccionIngresosFijos() {
               positivo
               atenuado={!yaLlego}
               onPress={() => abrirEdicion(i)}
-              onBorrar={() => borrarIngresoFijo(i.id)}
+              onBorrar={() => confirmarBorrar(i.nombre, () => borrarIngresoFijo(i.id))}
             />
           )
         })}
@@ -130,12 +143,22 @@ export function SeccionIngresosFijos() {
               </Text>
             )}
             <SelectorDia valor={diaPago} onCambio={setDiaPago} />
-            <FilaAccionesFormulario onCancelar={limpiar} onGuardar={guardar} />
+            <TextoMensaje mensaje={mensaje} />
+            <FilaAccionesFormulario onCancelar={cancelar} onGuardar={guardar} />
           </View>
         ) : (
-          <Agregar texto="Agregar ingreso fijo" onPress={() => setEdicion('nuevo')} />
+          <>
+            <Agregar
+              texto="Agregar ingreso fijo"
+              onPress={() => {
+                limpiarMensaje()
+                setEdicion('nuevo')
+              }}
+            />
+            <TextoMensaje mensaje={mensaje} />
+          </>
         )}
       </Tarjeta>
-    </>
+    </SeccionColapsable>
   )
 }

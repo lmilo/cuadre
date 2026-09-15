@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { CampoDinero, Rotulo, Tarjeta } from '../../components/ui'
+import { CampoDinero, SeccionColapsable, Tarjeta, TextoMensaje } from '../../components/ui'
 import { CATEGORIAS_EGRESO } from '../../constants/categorias'
 import { space } from '../../constants/tokens'
 import { totalPorCategoria } from '../../lib/calculos'
 import { formatoCOP } from '../../lib/formato'
 import { useEstado } from '../../lib/store'
+import { useMensaje } from '../../lib/useMensaje'
 import { useTema } from '../../lib/tema'
 
 function BarraProgreso({ valor, meta }: { valor: number; meta: number }) {
@@ -26,6 +27,8 @@ export function SeccionMetas() {
 
   const [metaEnEdicion, setMetaEnEdicion] = useState<string | null>(null)
   const [metaTemp, setMetaTemp] = useState(0)
+  const [categoriaMensaje, setCategoriaMensaje] = useState<string | null>(null)
+  const { mensaje, error, exito, limpiar: limpiarMensaje } = useMensaje()
 
   const totalesCategoria = useMemo(() => totalPorCategoria(egresosFijos), [egresosFijos])
   const categoriasUsadas = useMemo(
@@ -36,11 +39,8 @@ export function SeccionMetas() {
   if (categoriasUsadas.length === 0) return null
 
   return (
-    <>
-      <View style={{ marginTop: space[6] }}>
-        <Rotulo>Metas por categoría</Rotulo>
-      </View>
-      <Tarjeta style={{ marginTop: space[2] }}>
+    <SeccionColapsable titulo="Metas por categoría">
+      <Tarjeta>
         {categoriasUsadas.map((cat, i) => {
           const gastado = totalesCategoria[cat.id] ?? 0
           const meta = metasCategoria[cat.id]
@@ -66,8 +66,15 @@ export function SeccionMetas() {
                   </View>
                   <Pressable
                     onPress={() => {
+                      if (metaTemp <= 0) {
+                        setCategoriaMensaje(cat.id)
+                        error('Pon un monto mayor a cero.')
+                        return
+                      }
                       guardarMetaCategoria(cat.id, metaTemp)
                       setMetaEnEdicion(null)
+                      setCategoriaMensaje(cat.id)
+                      exito('Meta guardada.')
                     }}
                     hitSlop={8}
                     accessibilityLabel={`Guardar meta de ${cat.nombre}`}
@@ -78,6 +85,7 @@ export function SeccionMetas() {
               ) : (
                 <Pressable
                   onPress={() => {
+                    limpiarMensaje()
                     setMetaEnEdicion(cat.id)
                     setMetaTemp(meta ?? 0)
                   }}
@@ -87,10 +95,15 @@ export function SeccionMetas() {
                   </Text>
                 </Pressable>
               )}
+              {categoriaMensaje === cat.id && (
+                <View style={{ marginTop: space[1] }}>
+                  <TextoMensaje mensaje={mensaje} />
+                </View>
+              )}
             </View>
           )
         })}
       </Tarjeta>
-    </>
+    </SeccionColapsable>
   )
 }

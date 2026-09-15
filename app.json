@@ -13,7 +13,7 @@
     "android": {
       "package": "com.crincon.cuadre",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3D6FE0",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,7 +27,18 @@
       "expo-router",
       "expo-status-bar",
       "expo-sharing",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#FAF7F2",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#18140F"
+          }
+        }
+      ],
       [
         "expo-notifications",
         {
@@ -39,6 +50,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "332a1c96-fa5c-48a2-a082-ae7fd8b1e830"
+      }
+    },
+    "owner": "lmilo"
   }
 }

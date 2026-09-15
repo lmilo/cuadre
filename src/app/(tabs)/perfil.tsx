@@ -1,11 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Alert, Switch, Text, View } from 'react-native'
-import { BotonSecundario, CampoTexto, Pantalla, Rotulo, Tarjeta } from '../../components/ui'
+import { BotonSecundario, CampoTexto, Pantalla, Rotulo, Tarjeta, TextoMensaje } from '../../components/ui'
 import { space } from '../../constants/tokens'
 import { avisoDePrueba, estadoAvisos, EstadoAvisos } from '../../lib/avisos'
 import { tienePin } from '../../lib/sesion'
 import { useEstado } from '../../lib/store'
+import { useMensaje } from '../../lib/useMensaje'
 import { useTema } from '../../lib/tema'
 
 export default function Perfil() {
@@ -16,6 +17,7 @@ export default function Perfil() {
   const [avisos, setAvisos] = useState<EstadoAvisos | null>(null)
   const [mensajePrueba, setMensajePrueba] = useState('')
   const [conPin, setConPin] = useState(false)
+  const { mensaje, error, exito } = useMensaje()
 
   useFocusEffect(
     useCallback(() => {
@@ -45,8 +47,16 @@ export default function Perfil() {
         <BotonSecundario
           texto="Guardar nombre"
           icono="checkmark"
-          onPress={() => guardarPerfil({ nombre: nombre.trim() })}
+          onPress={() => {
+            if (!nombre.trim()) {
+              error('Falta el nombre.')
+              return
+            }
+            guardarPerfil({ nombre: nombre.trim() })
+            exito('Nombre guardado.')
+          }}
         />
+        <TextoMensaje mensaje={mensaje} />
       </Tarjeta>
 
       <View style={{ marginTop: space[6] }}>

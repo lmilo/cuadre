@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
-import { ReactNode } from 'react'
-import { Pressable, ScrollView, Text, TextInput, View, ViewStyle } from 'react-native'
+import { ReactNode, useState } from 'react'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, ViewStyle } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { radius, sombra, space } from '../constants/tokens'
 import { conPuntos, formatoCOP } from '../lib/formato'
+import { Mensaje } from '../lib/useMensaje'
 import { useTema } from '../lib/tema'
 import { Presionable } from './Presionable'
 
@@ -21,8 +22,11 @@ export function Pantalla({
   const { c, t } = useTema()
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.fondo }} edges={['top']}>
+      {/* Sin esto, el teclado tapaba el formulario en vez de empujarlo hacia arriba. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space[5], paddingBottom: space[12] }}
       >
         {(titulo || accion) && (
@@ -43,6 +47,7 @@ export function Pantalla({
         )}
         {children}
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
@@ -191,6 +196,41 @@ export function Rotulo({ children, color }: { children: ReactNode; color?: strin
   return <Text style={[t.rotulo, { color: color ?? c.texto3, textTransform: 'uppercase' }]}>{children}</Text>
 }
 
+/** Encabezado tocable que expande/colapsa su contenido — para no hacer scroll eterno en pantallas con muchas secciones. */
+export function SeccionColapsable({
+  titulo,
+  children,
+  abiertaPorDefecto = true,
+  marginTop = space[6],
+}: {
+  titulo: string
+  children: ReactNode
+  abiertaPorDefecto?: boolean
+  marginTop?: number
+}) {
+  const { c } = useTema()
+  const [abierta, setAbierta] = useState(abiertaPorDefecto)
+  return (
+    <View style={{ marginTop }}>
+      <Pressable
+        onPress={() => setAbierta((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={`${titulo}, ${abierta ? 'contraer' : 'expandir'}`}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: 32,
+        }}
+      >
+        <Rotulo>{titulo}</Rotulo>
+        <Ionicons name={abierta ? 'chevron-up' : 'chevron-down'} size={16} color={c.texto3} />
+      </Pressable>
+      {abierta && <View style={{ marginTop: space[2] }}>{children}</View>}
+    </View>
+  )
+}
+
 export function Etiqueta({ texto, color, fondo }: { texto: string; color: string; fondo: string }) {
   const { t } = useTema()
   return (
@@ -257,6 +297,62 @@ export function FilaMonto({
         </Pressable>
       </View>
     </Pressable>
+  )
+}
+
+/** Contador +/- para un número pequeño (día del mes, número de cuotas, cuota actual). */
+export function SelectorNumero({
+  valor,
+  onCambio,
+  min = 1,
+  max = 99,
+  titulo,
+  descripcion,
+}: {
+  valor: number
+  onCambio: (v: number) => void
+  min?: number
+  max?: number
+  titulo: string
+  descripcion?: string
+}) {
+  const { c, t } = useTema()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flex: 1 }}>
+        <Text style={[t.cuerpoMed, { color: c.texto }]}>{titulo}</Text>
+        {descripcion ? <Text style={[t.apoyo, { color: c.texto3 }]}>{descripcion}</Text> : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <Pressable
+          onPress={() => onCambio(Math.max(min, valor - 1))}
+          hitSlop={8}
+          accessibilityLabel={`${titulo}: bajar`}
+        >
+          <Ionicons name="remove-circle-outline" size={26} color={c.primario} />
+        </Pressable>
+        <Text style={[t.cuerpoMed, { color: c.texto, minWidth: 28, textAlign: 'center' }]}>{valor}</Text>
+        <Pressable
+          onPress={() => onCambio(Math.min(max, valor + 1))}
+          hitSlop={8}
+          accessibilityLabel={`${titulo}: subir`}
+        >
+          <Ionicons name="add-circle-outline" size={26} color={c.primario} />
+        </Pressable>
+      </View>
+    </View>
+  )
+}
+
+/** Texto de error (rojo) o éxito (verde) al pie de un formulario inline. Ver `useMensaje`. */
+export function TextoMensaje({ mensaje }: { mensaje: Mensaje }) {
+  const { c, t } = useTema()
+  if (!mensaje) return null
+  return (
+    <Text style={[t.apoyoMed, { color: mensaje.tipo === 'error' ? c.negativo : c.positivo }]}>
+      {mensaje.tipo === 'error' ? '⚠ ' : '✓ '}
+      {mensaje.texto}
+    </Text>
   )
 }
 

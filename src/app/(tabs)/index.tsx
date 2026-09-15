@@ -8,6 +8,7 @@ import {
   balanceMes,
   balanceMesHastaHoy,
   totalDeuda,
+  totalEgresosExtraDelMes,
   totalEgresosFijos,
   totalIngresosExtraDelMes,
   totalIngresosFijosHastaHoy,
@@ -19,19 +20,27 @@ import { useEstado } from '../../lib/store'
 import { useTema } from '../../lib/tema'
 
 export default function Resumen() {
-  const { ingresosFijos, egresosFijos, ingresosExtra, deudasEntidad, deudasPersona, respaldos } = useEstado()
+  const {
+    ingresosFijos,
+    egresosFijos,
+    ingresosExtra,
+    egresosExtra,
+    deudasEntidad,
+    deudasPersona,
+    respaldos,
+  } = useEstado()
   const { c, t } = useTema()
   const router = useRouter()
 
   const diaDeHoy = new Date().getDate()
   const mesActual = mesISO(new Date())
 
-  const balanceDelMes = balanceMesHastaHoy(ingresosFijos, egresosFijos, ingresosExtra, mesActual, diaDeHoy)
-  const balanceProyectado = balanceMes(ingresosFijos, egresosFijos, ingresosExtra, mesActual)
+  const balanceDelMes = balanceMesHastaHoy(ingresosFijos, egresosFijos, ingresosExtra, egresosExtra, mesActual, diaDeHoy)
+  const balanceProyectado = balanceMes(ingresosFijos, egresosFijos, ingresosExtra, egresosExtra, mesActual)
   const hayIngresoPendiente = balanceProyectado !== balanceDelMes
 
   const ingresosDelMes = totalIngresosFijosHastaHoy(ingresosFijos, diaDeHoy) + totalIngresosExtraDelMes(ingresosExtra, mesActual)
-  const egresosDelMes = totalEgresosFijos(egresosFijos)
+  const egresosDelMes = totalEgresosFijos(egresosFijos) + totalEgresosExtraDelMes(egresosExtra, mesActual)
 
   const yoDeboAPersonas = totalDeuda(deudasPersona.filter((d) => d.direccion === 'yo-debo'))
   const meDebenPersonas = totalDeuda(deudasPersona.filter((d) => d.direccion === 'me-deben'))
@@ -76,19 +85,24 @@ export default function Resumen() {
         </View>
       </View>
 
-      {(quincena.recurrente > 0 || quincena.unaVez > 0) && (
-        <Tarjeta style={{ marginTop: space[5] }}>
+      {(quincena.primera > 0 || quincena.segunda > 0 || quincena.sinRepartir > 0) && (
+        <Tarjeta onPress={() => router.push('/(tabs)/movimientos')} style={{ marginTop: space[5] }}>
           <Text style={t.etiqueta}>Cada quincena</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space[3] }}>
             <View>
-              <Text style={[t.apoyo, { color: c.texto2 }]}>Se repite en las dos</Text>
-              <Text style={[t.plataM, { color: c.texto, marginTop: 2 }]}>{formatoCOP(quincena.recurrente)}</Text>
+              <Text style={[t.apoyo, { color: c.texto2 }]}>Primera quincena</Text>
+              <Text style={[t.plataM, { color: c.texto, marginTop: 2 }]}>{formatoCOP(quincena.primera)}</Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={[t.apoyo, { color: c.texto2 }]}>Cae una vez al mes</Text>
-              <Text style={[t.plataM, { color: c.texto, marginTop: 2 }]}>{formatoCOP(quincena.unaVez)}</Text>
+              <Text style={[t.apoyo, { color: c.texto2 }]}>Segunda quincena</Text>
+              <Text style={[t.plataM, { color: c.texto, marginTop: 2 }]}>{formatoCOP(quincena.segunda)}</Text>
             </View>
           </View>
+          {quincena.sinRepartir > 0 && (
+            <Text style={[t.apoyo, { color: c.texto3, marginTop: space[3] }]}>
+              Sin repartir: {formatoCOP(quincena.sinRepartir)} — decides tú en cuál quincena cae.
+            </Text>
+          )}
         </Tarjeta>
       )}
 

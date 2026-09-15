@@ -26,9 +26,23 @@ export function generarCsvMes(estado: Estado, mesIso: string): string {
   for (const i of estado.ingresosExtra.filter((i) => i.fecha.startsWith(mesIso)))
     csv += filaCsv([i.fecha, i.nota, i.monto])
 
-  csv += '\n' + filaCsv(['DEUDAS A ENTIDADES']) + filaCsv(['Entidad', 'Saldo inicial', 'Saldo actual', 'Vencimiento'])
+  csv += '\n' + filaCsv(['GASTOS VARIABLES DEL MES (abonos, cuotas)']) + filaCsv(['Fecha', 'Nota', 'Monto'])
+  for (const e of estado.egresosExtra.filter((e) => e.fecha.startsWith(mesIso)))
+    csv += filaCsv([e.fecha, e.nota, e.monto])
+
+  csv +=
+    '\n' +
+    filaCsv(['DEUDAS A ENTIDADES']) +
+    filaCsv(['Entidad', 'Saldo inicial', 'Saldo actual', 'Cuota', 'Valor cuota', 'Vencimiento'])
   for (const d of estado.deudasEntidad)
-    csv += filaCsv([d.entidad, d.saldoInicial, d.saldoActual, d.fechaVencimiento ?? ''])
+    csv += filaCsv([
+      d.entidad,
+      d.saldoInicial,
+      d.saldoActual,
+      d.plan ? `${d.plan.cuotaActual}/${d.plan.numeroCuotas}` : '',
+      d.plan ? d.plan.valorCuota : '',
+      d.fechaVencimiento ?? '',
+    ])
 
   csv +=
     '\n' + filaCsv(['DEUDAS A PERSONAS']) + filaCsv(['Persona', 'Dirección', 'Saldo inicial', 'Saldo actual', 'Vencimiento'])

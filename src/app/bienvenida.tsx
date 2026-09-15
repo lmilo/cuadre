@@ -18,7 +18,7 @@ export default function Bienvenida() {
       { nombre: nombre.trim() },
       salario > 0 ? { nombre: 'Salario', monto: salario, esSalario: true } : undefined
     )
-    router.replace('/(tabs)/resumen')
+    router.replace('/(tabs)')
   }
 
   return (

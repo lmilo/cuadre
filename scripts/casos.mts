@@ -6,19 +6,25 @@ import {
   balanceMes,
   balanceMesHastaHoy,
   conAbono,
+  estaEnMora,
+  montoAbonoValido,
   netoSalario,
   totalDeuda,
+  totalEgresosExtraDelMes,
   totalEgresosFijos,
+  totalEgresosFijosHastaHoy,
   totalIngresosExtraDelMes,
   totalIngresosFijos,
   totalIngresosFijosHastaHoy,
   totalPorCategoria,
   totalPorQuincena,
+  unMesDespues,
   yaLlegoEsteMes,
+  yaSalioEsteMes,
 } from '../src/lib/calculos'
 import { generarCsvMes } from '../src/lib/csv'
 import { conPuntos } from '../src/lib/formato'
-import type { DeudaEntidad, EgresoFijo, Estado, IngresoExtra, IngresoFijo } from '../src/lib/store'
+import type { DeudaEntidad, EgresoExtra, EgresoFijo, Estado, IngresoExtra, IngresoFijo } from '../src/lib/store'
 
 let ok = 0
 let fallos = 0
@@ -81,8 +87,8 @@ esperar(
 )
 esperar(
   'balanceMesHastaHoy no cuenta el salario pendiente, balanceMes sí',
-  balanceMes([salarioDia30, arriendoSinDia], [], [], '2026-09') -
-    balanceMesHastaHoy([salarioDia30, arriendoSinDia], [], [], '2026-09', 5),
+  balanceMes([salarioDia30, arriendoSinDia], [], [], [], '2026-09') -
+    balanceMesHastaHoy([salarioDia30, arriendoSinDia], [], [], [], '2026-09', 5),
   3_000_000
 )
 
@@ -93,13 +99,40 @@ const egresosMixtos: EgresoFijo[] = [
   { id: 'm3', nombre: 'Pasajes', monto: 40_000, frecuencia: 'quincenal', categoriaId: 'transporte' },
 ]
 esperar('un quincenal cuenta doble en el total mensual', totalEgresosFijos(egresosMixtos), 900_000 + 50_000 * 2 + 40_000 * 2)
-esperar('totalPorQuincena: recurrente = suma de los quincenales', totalPorQuincena(egresosMixtos).recurrente, 90_000)
-esperar('totalPorQuincena: unaVez = suma de los mensuales', totalPorQuincena(egresosMixtos).unaVez, 900_000)
 esperar('totalPorCategoria agrupa por categoriaId', totalPorCategoria(egresosMixtos), {
   vivienda: 900_000,
   salud: 100_000,
   transporte: 80_000,
 })
+
+console.log('\n=== egreso fijo que todavía no sale este mes')
+const arriendoDia28: EgresoFijo = { id: 'ep1', nombre: 'Arriendo', monto: 900_000, frecuencia: 'mensual', diaPago: 28 }
+const serviciosSinDia: EgresoFijo = { id: 'ep2', nombre: 'Servicios', monto: 200_000, frecuencia: 'mensual' }
+esperar('sin diaPago, cuenta como ya salido cualquier día', yaSalioEsteMes(serviciosSinDia, 5), true)
+esperar('con diaPago 28, el día 5 todavía no ha salido', yaSalioEsteMes(arriendoDia28, 5), false)
+esperar('con diaPago 28, el día 28 ya salió', yaSalioEsteMes(arriendoDia28, 28), true)
+esperar(
+  'totalEgresosFijosHastaHoy excluye lo que no ha salido',
+  totalEgresosFijosHastaHoy([arriendoDia28, serviciosSinDia], 5),
+  200_000
+)
+esperar(
+  'balanceMesHastaHoy no resta el egreso fijo pendiente, balanceMes sí',
+  balanceMesHastaHoy([], [arriendoDia28, serviciosSinDia], [], [], '2026-09', 5) -
+    balanceMes([], [arriendoDia28, serviciosSinDia], [], [], '2026-09'),
+  900_000
+)
+
+console.log('\n=== reparto de un egreso mensual entre quincenas')
+const egresosConReparto: EgresoFijo[] = [
+  { id: 'r1', nombre: 'Arriendo', monto: 900_000, frecuencia: 'mensual' }, // sin repartir
+  { id: 'r2', nombre: 'Tarjeta', monto: 500_000, frecuencia: 'mensual', primeraQuincena: 200_000 },
+  { id: 'r3', nombre: 'Gimnasio', monto: 50_000, frecuencia: 'quincenal' },
+]
+const quincenaConReparto = totalPorQuincena(egresosConReparto)
+esperar('primera quincena: 200.000 de la tarjeta + 50.000 del quincenal', quincenaConReparto.primera, 250_000)
+esperar('segunda quincena: 300.000 de la tarjeta + 50.000 del quincenal', quincenaConReparto.segunda, 350_000)
+esperar('el arriendo sin repartir queda aparte', quincenaConReparto.sinRepartir, 900_000)
 
 console.log('\n=== ingresos extra filtrados por mes')
 const ingresosExtra: IngresoExtra[] = [
@@ -110,12 +143,35 @@ const ingresosExtra: IngresoExtra[] = [
 esperar('totalIngresosExtraDelMes(2026-09)', totalIngresosExtraDelMes(ingresosExtra, '2026-09'), 300_000)
 esperar('totalIngresosExtraDelMes(2026-08)', totalIngresosExtraDelMes(ingresosExtra, '2026-08'), 900_000)
 
+console.log('\n=== egresos extra (abonos y pagos de cuota) filtrados por mes')
+const egresosExtra: EgresoExtra[] = [
+  { id: 'ee1', fecha: '2026-09-08', monto: 150_000, nota: 'Cuota 3/12 de Banco X' },
+  { id: 'ee2', fecha: '2026-08-08', monto: 150_000, nota: 'Cuota 2/12 de Banco X' },
+]
+esperar('totalEgresosExtraDelMes(2026-09)', totalEgresosExtraDelMes(egresosExtra, '2026-09'), 150_000)
+
 console.log('\n=== balance del mes')
 esperar(
-  'balanceMes(2026-09) = fijos + extra del mes - egresos',
-  balanceMes(ingresosFijos, egresosFijos, ingresosExtra, '2026-09'),
-  3_500_000 + 300_000 - 1_500_000
+  'balanceMes(2026-09) = fijos + extra del mes - egresos fijos - egresos extra del mes',
+  balanceMes(ingresosFijos, egresosFijos, ingresosExtra, egresosExtra, '2026-09'),
+  3_500_000 + 300_000 - 1_500_000 - 150_000
 )
+
+console.log('\n=== tope de abono (no pagar más del saldo)')
+esperar('un abono normal pasa igual', montoAbonoValido(300_000, 1_000_000), 300_000)
+esperar('un abono mayor al saldo se recorta al saldo', montoAbonoValido(5_000_000, 700_000), 700_000)
+esperar('un abono negativo no resta', montoAbonoValido(-100, 700_000), 0)
+
+console.log('\n=== avanzar un mes tras pagar una cuota')
+esperar('un mes normal avanza igual', unMesDespues('2026-09-05'), '2026-10-05')
+esperar('diciembre -> enero cruza de año', unMesDespues('2026-12-20'), '2027-01-20')
+esperar('día 31 en un mes de 30 usa el último día', unMesDespues('2026-01-31'), '2026-02-28')
+
+console.log('\n=== mora: una fecha de vencimiento ya pasada y sin saldar')
+esperar('una fecha futura no está en mora', estaEnMora('2026-09-20', '2026-09-14'), false)
+esperar('la fecha de hoy todavía no está en mora (vence hoy, no antes)', estaEnMora('2026-09-14', '2026-09-14'), false)
+esperar('una fecha ya pasada sí está en mora', estaEnMora('2026-09-02', '2026-09-14'), true)
+esperar('sin fecha de vencimiento, nunca está en mora', estaEnMora(undefined, '2026-09-14'), false)
 
 console.log('\n=== deudas y abonos')
 const deuda: DeudaEntidad = { id: 'de1', entidad: 'Banco X', saldoInicial: 1_000_000, saldoActual: 1_000_000, abonos: [] }
@@ -140,6 +196,7 @@ const estado: Estado = {
   ingresosFijos: ingresosConSalario,
   egresosFijos,
   ingresosExtra,
+  egresosExtra,
   deudasEntidad: [deuda],
   deudasPersona: [],
   respaldos: {},

@@ -63,7 +63,7 @@ export default function PantallaPin() {
         setFallos(0)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
         desbloquear()
-        router.replace('/(tabs)/resumen')
+        router.replace('/(tabs)')
         return
       }
       const n = fallos + 1
