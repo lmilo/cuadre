@@ -1,7 +1,7 @@
 /**
- * Cifras de ley para 2026. Se actualizan una vez al año (enero), a mano — igual que
- * `SMMLV` en `recargo/src/constants/tarifas.ts`. Fuente: Decreto 1470 de 2025
- * (auxilio de transporte) y el decreto del salario mínimo para 2026.
+ * Cifras de ley para 2026. Se actualizan una vez al año (enero), a mano.
+ * Fuente: Decreto 1470 de 2025
+ * (auxilio de transporte) y Decreto 1469 de 2025 (salario mínimo 2026).
  */
 export const SMMLV_2026 = 1_750_905
 export const AUXILIO_TRANSPORTE_2026 = 249_095

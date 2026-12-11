@@ -42,3 +42,4 @@ yarn-error.*
 
 # artefactos de verificación manual (expo export de prueba)
 .export-check/
+.playwright-mcp/

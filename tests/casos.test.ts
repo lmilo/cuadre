@@ -1,7 +1,5 @@
-/**
- * Verificación de la lógica pura, sin Expo ni Jest — igual que en `recargo`.
- * Corre con `npm run verificar`.
- */
+import { expect, it } from 'vitest'
+/** Lógica pura de negocio (sin Expo). Corre con `npm test`. */
 import {
   balanceMes,
   balanceMesHastaHoy,
@@ -26,18 +24,11 @@ import { generarCsvMes } from '../src/lib/csv'
 import { conPuntos } from '../src/lib/formato'
 import type { DeudaEntidad, EgresoExtra, EgresoFijo, Estado, IngresoExtra, IngresoFijo } from '../src/lib/store'
 
-let ok = 0
-let fallos = 0
+let grupo = ''
+const casos: Array<[string, string, unknown, unknown]> = []
 
 function esperar(nombre: string, real: unknown, esperado: unknown) {
-  const pass = JSON.stringify(real) === JSON.stringify(esperado)
-  if (pass) {
-    ok++
-    console.log(`  ok    ${nombre}: ${JSON.stringify(real)}`)
-  } else {
-    fallos++
-    console.log(`  FALLA ${nombre}: obtuvo ${JSON.stringify(real)}, esperaba ${JSON.stringify(esperado)}`)
-  }
+  casos.push([grupo, nombre, real, esperado])
 }
 
 console.log('=== ley colombiana 2026: neto de un salario')
@@ -52,7 +43,7 @@ esperar('sobre el umbral: sin auxilio de transporte', netoSobreUmbral.auxilioTra
 esperar('los descuentos igual se cobran sobre el umbral', netoSobreUmbral.salud, 160_000)
 esperar('neto sobre el umbral', netoSobreUmbral.neto, 4_000_000 - 160_000 - 160_000)
 
-console.log('\n=== totales de ingresos y egresos fijos')
+grupo = 'totales de ingresos y egresos fijos'
 const ingresosFijos: IngresoFijo[] = [
   { id: 'if1', nombre: 'Salario', monto: 3_000_000 },
   { id: 'if2', nombre: 'Arriendo que cobro', monto: 500_000 },
@@ -74,7 +65,7 @@ esperar(
   netoSalario(1_750_905).neto + 500_000
 )
 
-console.log('\n=== ingreso fijo que todavía no llega este mes')
+grupo = 'ingreso fijo que todavía no llega este mes'
 const salarioDia30: IngresoFijo = { id: 'sp1', nombre: 'Salario', monto: 3_000_000, diaPago: 30 }
 const arriendoSinDia: IngresoFijo = { id: 'sp2', nombre: 'Arriendo que cobro', monto: 500_000 }
 esperar('sin diaPago, cuenta como ya llegado cualquier día', yaLlegoEsteMes(arriendoSinDia, 5), true)
@@ -92,7 +83,7 @@ esperar(
   3_000_000
 )
 
-console.log('\n=== egresos con frecuencia mensual/quincenal')
+grupo = 'egresos con frecuencia mensual/quincenal'
 const egresosMixtos: EgresoFijo[] = [
   { id: 'm1', nombre: 'Arriendo', monto: 900_000, frecuencia: 'mensual', categoriaId: 'vivienda' },
   { id: 'm2', nombre: 'Gimnasio', monto: 50_000, frecuencia: 'quincenal', categoriaId: 'salud' },
@@ -105,7 +96,7 @@ esperar('totalPorCategoria agrupa por categoriaId', totalPorCategoria(egresosMix
   transporte: 80_000,
 })
 
-console.log('\n=== egreso fijo que todavía no sale este mes')
+grupo = 'egreso fijo que todavía no sale este mes'
 const arriendoDia28: EgresoFijo = { id: 'ep1', nombre: 'Arriendo', monto: 900_000, frecuencia: 'mensual', diaPago: 28 }
 const serviciosSinDia: EgresoFijo = { id: 'ep2', nombre: 'Servicios', monto: 200_000, frecuencia: 'mensual' }
 esperar('sin diaPago, cuenta como ya salido cualquier día', yaSalioEsteMes(serviciosSinDia, 5), true)
@@ -123,7 +114,7 @@ esperar(
   900_000
 )
 
-console.log('\n=== reparto de un egreso mensual entre quincenas')
+grupo = 'reparto de un egreso mensual entre quincenas'
 const egresosConReparto: EgresoFijo[] = [
   { id: 'r1', nombre: 'Arriendo', monto: 900_000, frecuencia: 'mensual' }, // sin repartir
   { id: 'r2', nombre: 'Tarjeta', monto: 500_000, frecuencia: 'mensual', primeraQuincena: 200_000 },
@@ -134,7 +125,7 @@ esperar('primera quincena: 200.000 de la tarjeta + 50.000 del quincenal', quince
 esperar('segunda quincena: 300.000 de la tarjeta + 50.000 del quincenal', quincenaConReparto.segunda, 350_000)
 esperar('el arriendo sin repartir queda aparte', quincenaConReparto.sinRepartir, 900_000)
 
-console.log('\n=== ingresos extra filtrados por mes')
+grupo = 'ingresos extra filtrados por mes'
 const ingresosExtra: IngresoExtra[] = [
   { id: 'ie1', fecha: '2026-09-05', monto: 200_000, nota: 'venta' },
   { id: 'ie2', fecha: '2026-09-20', monto: 100_000, nota: 'freelance' },
@@ -143,37 +134,37 @@ const ingresosExtra: IngresoExtra[] = [
 esperar('totalIngresosExtraDelMes(2026-09)', totalIngresosExtraDelMes(ingresosExtra, '2026-09'), 300_000)
 esperar('totalIngresosExtraDelMes(2026-08)', totalIngresosExtraDelMes(ingresosExtra, '2026-08'), 900_000)
 
-console.log('\n=== egresos extra (abonos y pagos de cuota) filtrados por mes')
+grupo = 'egresos extra (abonos y pagos de cuota) filtrados por mes'
 const egresosExtra: EgresoExtra[] = [
   { id: 'ee1', fecha: '2026-09-08', monto: 150_000, nota: 'Cuota 3/12 de Banco X' },
   { id: 'ee2', fecha: '2026-08-08', monto: 150_000, nota: 'Cuota 2/12 de Banco X' },
 ]
 esperar('totalEgresosExtraDelMes(2026-09)', totalEgresosExtraDelMes(egresosExtra, '2026-09'), 150_000)
 
-console.log('\n=== balance del mes')
+grupo = 'balance del mes'
 esperar(
   'balanceMes(2026-09) = fijos + extra del mes - egresos fijos - egresos extra del mes',
   balanceMes(ingresosFijos, egresosFijos, ingresosExtra, egresosExtra, '2026-09'),
   3_500_000 + 300_000 - 1_500_000 - 150_000
 )
 
-console.log('\n=== tope de abono (no pagar más del saldo)')
+grupo = 'tope de abono (no pagar más del saldo)'
 esperar('un abono normal pasa igual', montoAbonoValido(300_000, 1_000_000), 300_000)
 esperar('un abono mayor al saldo se recorta al saldo', montoAbonoValido(5_000_000, 700_000), 700_000)
 esperar('un abono negativo no resta', montoAbonoValido(-100, 700_000), 0)
 
-console.log('\n=== avanzar un mes tras pagar una cuota')
+grupo = 'avanzar un mes tras pagar una cuota'
 esperar('un mes normal avanza igual', unMesDespues('2026-09-05'), '2026-10-05')
 esperar('diciembre -> enero cruza de año', unMesDespues('2026-12-20'), '2027-01-20')
 esperar('día 31 en un mes de 30 usa el último día', unMesDespues('2026-01-31'), '2026-02-28')
 
-console.log('\n=== mora: una fecha de vencimiento ya pasada y sin saldar')
+grupo = 'mora: una fecha de vencimiento ya pasada y sin saldar'
 esperar('una fecha futura no está en mora', estaEnMora('2026-09-20', '2026-09-14'), false)
 esperar('la fecha de hoy todavía no está en mora (vence hoy, no antes)', estaEnMora('2026-09-14', '2026-09-14'), false)
 esperar('una fecha ya pasada sí está en mora', estaEnMora('2026-09-02', '2026-09-14'), true)
 esperar('sin fecha de vencimiento, nunca está en mora', estaEnMora(undefined, '2026-09-14'), false)
 
-console.log('\n=== deudas y abonos')
+grupo = 'deudas y abonos'
 const deuda: DeudaEntidad = { id: 'de1', entidad: 'Banco X', saldoInicial: 1_000_000, saldoActual: 1_000_000, abonos: [] }
 const conUnAbono = conAbono(deuda, { id: 'ab1', fecha: '2026-09-10', monto: 300_000 })
 esperar('saldoActual tras un abono', conUnAbono.saldoActual, 700_000)
@@ -184,12 +175,12 @@ esperar('un abono mayor al saldo lo deja en 0, no en negativo', abonoMayorAlSald
 
 esperar('totalDeuda suma saldoActual', totalDeuda([deuda, { ...deuda, id: 'de2', saldoActual: 250_000 }]), 1_250_000)
 
-console.log('\n=== formato de miles')
+grupo = 'formato de miles'
 esperar('conPuntos(3000000)', conPuntos(3_000_000), '3.000.000')
 esperar('conPuntos(-15000)', conPuntos(-15_000), '-15.000')
 esperar('conPuntos(0)', conPuntos(0), '0')
 
-console.log('\n=== CSV del mes (sanidad de contenido, no de formato exacto)')
+grupo = 'CSV del mes (sanidad de contenido, no de formato exacto)'
 const estado: Estado = {
   configurado: true,
   perfil: { nombre: 'Prueba' },
@@ -210,6 +201,8 @@ esperar('incluye el nombre legible de la categoría, no el id', csv.includes('Vi
 esperar('incluye la entidad de la deuda', csv.includes('Banco X'), true)
 esperar('excluye el ingreso extra de otro mes', csv.includes('mes pasado'), false)
 
-console.log(`\n${'='.repeat(60)}`)
-console.log(`RESULTADO: ${ok} ok, ${fallos} fallas`)
-process.exit(fallos > 0 ? 1 : 0)
+for (const [g, nombre, real, esperado] of casos) {
+  it(`${g}: ${nombre}`, () => {
+    expect(real).toEqual(esperado)
+  })
+}
